@@ -1,6 +1,8 @@
-# v1.2.0 — Ultima V Ally
+# v1.2.1 — Ultima V Ally
 
 First Ally release of the fork of synthwave-pixel/ultima5. The user accepted the controller experience, display fit and music in the isolated build and authorized live Steam application.
+
+This patch completes the first release's packaging and CI compatibility: packaged builds include the Ally helpers, headless tests supply browser location, diagnostics use the shared game brand, and the viewport test helper has explicit types. Gameplay and controller behavior match the accepted v1.2.0 build.
 
 - Controller-first contextual interaction using the engine's existing physical gamepad controls.
 - Phone touch controls stay hidden in Ally mode.

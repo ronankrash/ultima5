@@ -28,6 +28,9 @@
     },
     "files": [
       "main.cjs",
+      "allyMode.cjs",
+      "allyWindow.cjs",
+      "allyDiagnostics.cjs",
       "preload.cjs",
       "scan.cjs",
       "steamArt.cjs",

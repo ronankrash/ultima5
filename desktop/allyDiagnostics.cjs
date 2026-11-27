@@ -1,14 +1,16 @@
 // Opt-in local diagnostics for display/audio acceptance. No game or save contents are collected.
 const { writeFileSync } = require('node:fs');
 const { join } = require('node:path');
+const brand = require('./brand.cjs');
 
 const rendererMetrics = `(() => {
   const canvas = document.getElementById('screen');
   const rect = element => element ? Object.fromEntries(['x','y','width','height','top','bottom'].map(k => [k,element.getBoundingClientRect()[k]])) : null;
-  const sound = window.u5?.screen?.sound;
+  const game = window[${JSON.stringify(brand.global)}];
+  const sound = game?.screen?.sound;
   const player = sound?.player;
   const context = sound?.ctx;
-  const options = window.u5?.g?.options;
+  const options = game?.g?.options;
   return {
     inner: {width:innerWidth,height:innerHeight,dpr:devicePixelRatio,scrollX,scrollY},
     screen: {width:screen.width,height:screen.height,availWidth:screen.availWidth,availHeight:screen.availHeight},

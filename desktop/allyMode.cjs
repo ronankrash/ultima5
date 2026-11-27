@@ -1,6 +1,7 @@
 // Policy for the explicitly requested checkout-only Ally experiment. Never imported on a normal launch.
 const fs = require('node:fs');
 const path = require('node:path');
+const brand = require('./brand.cjs');
 const DISABLED = 'Disabled in Ally playtest: Steam integration, Cloud saves, updates and external links are isolated.';
 const STEAM_ENV = ['SteamAppId', 'SteamGameId', 'SteamOverlayGameId', 'STEAM_COMPAT_APP_ID', 'SteamUser'];
 
@@ -35,9 +36,10 @@ function allyMode({ argv, repoRoot }) {
   const profile = option(argv, '--ally-profile', path.join(local, 'ally-profile'));
   if (!inside(local, profile) || !inside(repo, realTarget(local)) || !inside(realTarget(local), realTarget(profile)))
     throw new Error('Ally profile must be a separate directory inside this checkout .local (no escaping links)');
-  const data = option(argv, '--ally-data', path.join(repo, 'gamedata', 'ultima5'));
-  const allowedData = data === path.join(repo, 'gamedata', 'ultima5') || inside(local, data);
-  if (!allowedData || !inside(repo, realTarget(data))) throw new Error('Ally data must be copied into gamedata/ultima5 or .local');
+  const gameData = path.join(repo, 'gamedata', brand.id);
+  const data = option(argv, '--ally-data', gameData);
+  const allowedData = data === gameData || inside(local, data);
+  if (!allowedData || !inside(repo, realTarget(data))) throw new Error('Ally data must be copied into the game data directory or .local');
   return Object.freeze({
     profile,
     session: path.join(profile, 'session'),

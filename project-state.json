@@ -1,24 +1,23 @@
 {
   "name": "ultima5-engine",
-  "status": "live-v1.2.0-released",
+  "status": "live-v1.2.1-verified-release-pending",
   "branch": "main",
   "upstream": "https://github.com/synthwave-pixel/ultima5",
   "origin": "git@github.com:ronankrash/ultima5.git",
   "upstreamBaseline": "2a099a139f6f807ca050e9b49b4591c6e2ea0e6a",
-  "nextAction": "Play through Steam normally; continue campaign evaluation. Future fixes develop on feature branches before separate live deployment approval.",
+  "nextAction": "Integrate verified v1.2.1 source, create immutable tag and verify source release publication. Live Steam game is ready.",
   "deployment": {
     "liveSteamModified": true,
-    "release": "v1.2.0",
-    "publication": "published",
+    "release": "v1.2.1",
+    "publication": "pending",
     "runtimeRoot": "%LOCALAPPDATA%/Ultima5Ally",
-    "runtimeSourceCommit": "146cc23a77b0d420afabb8d873c5ea09e5f57e99",
-    "payloadSha256": "d929e369352468d35c05144271eebc5061efcbd7790481f624c590b19dbdb0f8",
-    "rollback": ".local/deployment-v1.2.0; clear Launch Options and restore Steam Input override2",
+    "runtimeSourceCommit": "f8059ebcb44663014bcd9d4fd34dd71781df2008",
+    "payloadSha256": "69d30d884b20535b5e558439e4d705a7205101c5a9905ae8f503c887f745ebab",
+    "rollback": ".local/deployment-v1.2.1/previous-live-v1.2.0; original DOS/config backup remains .local/deployment-v1.2.0",
     "steamLaunch": "normal launch, tracking, exit0/removal and diagnostic relaunch verified",
     "authorizedVersion": "1.2.0",
     "userAcceptance": "User played the isolated build, accepted it as first release, and explicitly authorized applying to live game.",
-    "releaseUrl": "https://github.com/ronankrash/ultima5/releases/tag/v1.2.0",
-    "releaseCommit": "17ab81afeb023f1f79e5c3efe9da1012ced6162e"
+    "releaseUrl": "https://github.com/ronankrash/ultima5/releases/tag/v1.2.1"
   },
   "evidence": [
     ".local/final-no-overlay-tests.log",
@@ -32,7 +31,13 @@
     ".local/display-audio-steam-check.json",
     ".local/deployment-v1.2.0/deployment.json",
     ".local/deployment-v1.2.0/installed-diagnostics.json",
-    ".local/deployment-v1.2.0/installed-title.png"
+    ".local/deployment-v1.2.0/installed-title.png",
+    ".local/deployment-v1.2.1/deployment.json",
+    ".local/ci-1.2.1.json",
+    ".local/release-1.2.1-build.log",
+    ".local/ci-brand-isolation.log",
+    ".local/deployment-v1.2.1/installed-diagnostics.json",
+    ".local/deployment-v1.2.1/installed-title.png"
   ],
   "userPreferences": {
     "freshGame": true,
@@ -52,6 +57,7 @@
     "touchOverlay": "absent in native capture; suppressed after tap in tests",
     "physicalController": "initial handheld playtest accepted by user",
     "display": "native 635x357 logical fullscreen fits 303 percent scaling; full canvas capture verified",
-    "audio": "fresh launch without input: running context, decoded title music, nonzero gain, audible=true and unmuted"
+    "audio": "Installed v1.2.1 Steam launch without input: decoded title music, running context, gain0.36, audible=true/unmuted",
+    "linuxCI": "passed: formatting, lint, nodata tests and build; run46075711278"
   }
 }
