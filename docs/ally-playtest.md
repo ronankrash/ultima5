@@ -4,6 +4,10 @@ Public fork: https://github.com/ronankrash/ultima5, independent of the preserved
 
 ## Live v1.2.0
 
+The first release was completed with v1.2.1 packaging/CI cleanup. The live location and Steam routing below are unchanged. Source f8059ebcb44663014bcd9d4fd34dd71781df2008, payload982files SHA256 69d30d884b20535b5e558439e4d705a7205101c5a9905ae8f503c887f745ebab. Full Linux CI passed formatting, lint, tests without owned data, and build (run46075711278). Local focused packaging/brand/headless/isolation checks passed. A broad Windows nodata run exposed upstream path-separator assumptions; Linux CI is the cross-platform workflow evidence. No new gameplay or controller changes were introduced.
+
+The entire previous live v1.2.0 runtime is retained in .local/deployment-v1.2.1/previous-live-v1.2.0. All75 files of the closed profile were verified byte for byte before swapping the staged runtime into the stable location. Original DOS/config rollback remains .local/deployment-v1.2.0. The sections below preserve the first-deployment provenance.
+
 The standalone runtime is installed at %LOCALAPPDATA%/Ultima5Ally. Steam app3067520 launches its runtime/electron.exe with desktop, --ally-playtest --ally-live --fullscreen --no-update-check --no-auto-update and %command%. The historical --ally-playtest flag retains the tested profile/data/cloud isolation policy; --ally-live only changes the window label. It does not depend on this checkout. The closed playtest profile was backed up and copied into the installed .local/ally-profile, preserving progress/settings separately from DOS saves. Updates/cloud remain disabled.
 
 Per-game Steam Input changed from force-on2 (keyboard layout) to disabled0 so physical input reaches the engine. Normal Steam launch, process tracking and exit0/removal passed; a diagnostic Steam relaunch verified fullscreen635x357 at current scaling and automatic decoded title music with audible=true/unmuted. Native title capture shows full canvas and no touch overlay. User's initial handheld playtest was accepted before deployment; extended campaign testing continues.
