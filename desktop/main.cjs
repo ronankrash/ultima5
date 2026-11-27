@@ -49,10 +49,28 @@ const { lineState } = require('./launchCheck.cjs');
 const { clashMessage, noteMode } = require('./instanceMode.cjs');
 const steamSetup = require('./steamSetup.cjs');
 const brand = require('./brand.cjs');
+// Configure isolation before portable migration, storage or the single-instance lock.
+const allyPolicy = process.argv.includes('--ally-playtest') ? require('./allyMode.cjs') : null;
+const ally = allyPolicy?.allyMode({
+  argv: process.argv,
+  repoRoot: join(__dirname, '..'),
+});
+if (ally) {
+  allyPolicy.initializeAlly(ally, app, process.env);
+  console.log('Ally playtest:', ally.profile, allyPolicy.DISABLED);
+}
+const allowedExternal = !ally;
+const optionsHere = (file) => (ally ? allyPolicy.disabledOptions() : readOptions(file));
 
 // The portable .exe's data beside it, set before anything (the single-instance lock, the page's storage) uses it - and
 // before anything asks for the data folder, which Electron makes as it is asked (portable.cjs).
-const beside = portableData({ env: process.env, appData: app.getPath('appData'), name: app.getName() });
+const beside =
+  !ally &&
+  portableData({
+    env: process.env,
+    appData: app.getPath('appData'),
+    name: app.getName(),
+  });
 if (beside) app.setPath('userData', beside);
 
 // Game Mode runs the app under the gamescope compositor, where Chromium's GPU process has hung whole sessions. The
@@ -95,7 +113,14 @@ function registrySteamPath() {
 
 /** Where Steam may be on this system (steam.cjs), the registry's place first on Windows. */
 const steamRootsHere = () =>
-  steamRoots({ platform: process.platform, home: homedir(), env: process.env, registrySteamPath: registrySteamPath() });
+  ally
+    ? []
+    : steamRoots({
+        platform: process.platform,
+        home: homedir(),
+        env: process.env,
+        registrySteamPath: registrySteamPath(),
+      });
 
 /** Every Steam library on this system (Steam's own folders and those their libraryfolders.vdf list), each once. */
 function steamLibraries() {
@@ -119,6 +144,7 @@ let found;
  * Only reads.
  */
 function steamFind() {
+  if (ally) return { steam: false, game: 'none', where: '', folder: null, root: null };
   if (found) return found;
   const read = (path) => {
     try {
@@ -146,7 +172,7 @@ function steamFind() {
  * that mixed accounts would be worse than none); `folder` is the game's own.
  */
 function steamLaunch() {
-  if (!isSteamLaunch(process.env)) return null;
+  if (ally || !isSteamLaunch(process.env)) return null;
   const f = steamFind();
   if (f.root === null) return { game: f.game, where: f.where, folder: null, account: false, accountId: null, dir: null };
   const read = (path) => {
@@ -295,6 +321,20 @@ function rulesHere(roots) {
  * here, and then whether Steam is running, which fixing the rules would close.
  */
 function syncState(options, launch) {
+  if (ally)
+    return {
+      system: SYSTEM,
+      flatpak: false,
+      deck: false,
+      launch: false,
+      on: false,
+      rules: 'ready',
+      why: '',
+      ruleList: [],
+      stuck: 0,
+      canFix: false,
+      steamRunning: false,
+    };
   const roots = steamRootsHere();
   const check = rulesHere(roots);
   const read = (path) => {
@@ -377,6 +417,7 @@ const launchLineName = () => (asFlatpak ? steamSetup.FLATPAK_ID : appImage || pr
  * written the file since then, an absent line is "not seen yet". Null where there is no line to check or no Steam.
  */
 function steamLineState(options) {
+  if (ally) return null;
   const expected = launchLineHere();
   if (!expected) return null;
   const root = steamFind().root ?? steamRootsHere().find((r) => existsSync(r));
@@ -443,7 +484,7 @@ function steamStatus(launch, options) {
     where: mask(f.where, home),
     account: (launch ? launch.accountId : root === null ? null : accountId(root, process.env, read)) !== null,
     launch: launch !== null,
-    line: launchLineHere(),
+    line: ally ? null : launchLineHere(),
     ...(SYSTEM === 'mac' ? { steamRunning: root !== null && steamRunning() } : {}),
     sync: syncState(options, launch),
   };
@@ -520,7 +561,13 @@ function reportFacts(options, launch, page) {
 /** What turning each option on or off does here (steamOptions.cjs switchOption): Steam's own folders, as steamSetup.cjs keeps them. */
 const optionEffects = {
   line: launchLineHere,
-  installTool: () => (asFlatpak || appImage ? steamSetup.installCompatTool(fs, steamRootsHere(), { flatpak: asFlatpak, appImage }) : null),
+  installTool: () =>
+    asFlatpak || appImage
+      ? steamSetup.installCompatTool(fs, steamRootsHere(), {
+          flatpak: asFlatpak,
+          appImage,
+        })
+      : null,
   removeTool: () => steamSetup.removeCompatTool(fs, steamRootsHere()),
   linuxCloud: () => (linuxCloudHere() ? steamSetup.linuxCloudSetup(linuxWhere()) : Promise.resolve(null)),
   macSetup: () => steamSetup.macSetup(macWhere()),
@@ -535,6 +582,12 @@ function saveBounds(win) {
 
 function createWindow() {
   const saved = readState(stateFile());
+  const allyBounds = ally
+    ? require('./allyWindow.cjs').fitAllyWindow(
+        saved,
+        electron.screen.getDisplayMatching({ x: saved.x ?? 0, y: saved.y ?? 0, width: saved.width ?? 1280, height: saved.height ?? 800 }),
+      )
+    : {};
   const win = new BrowserWindow({
     width: saved?.width ?? 1280,
     height: saved?.height ?? 800,
@@ -542,15 +595,23 @@ function createWindow() {
     y: saved?.y,
     minWidth: 640,
     minHeight: 400,
+    ...allyBounds,
     backgroundColor: '#000000',
     autoHideMenuBar: true,
     // Full screen at the start only when wanted. `fullscreen: false` said outright would also take full screen away on
     // macOS altogether (the green button, Window > Enter Full Screen, F11), so it is left unsaid otherwise.
     fullscreenable: true,
     ...(startsFullScreen(process.argv, process.env, saved) ? { fullscreen: true } : {}),
-    title: `${brand.edition} ${app.getVersion()}`,
+    title: `${ally ? (process.argv.includes('--ally-live') ? 'Ally - ' : 'Ally Playtest - ') : ''}${brand.edition} ${app.getVersion()}`,
     icon: join(__dirname, 'build', 'icons', '256x256.png'), // the window's (packaged: package.json build.files)
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, preload: join(__dirname, 'preload.cjs') },
+    webPreferences: {
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      preload: join(__dirname, 'preload.cjs'),
+      // A physical gamepad is not Chromium user activation; the local Ally game may start its own music.
+      ...(ally ? { autoplayPolicy: 'no-user-gesture-required' } : {}),
+    },
   });
   // The page's own <title> (Ultima V Enhanced Edition) must not replace the window's, which carries the version.
   win.on('page-title-updated', (event) => event.preventDefault());
@@ -578,7 +639,8 @@ function createWindow() {
   });
   // Links out of the game (the installer's to GOG) open in the system browser, never in the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) void shell.openExternal(url);
+    if (allowedExternal && /^https?:/.test(url)) void shell.openExternal(url);
+    else if (ally) console.warn(allyPolicy.DISABLED);
     return { action: 'deny' };
   });
   // A page whose renderer died (a crash, the GPU driver, the system out of memory) leaves a black window that answers
@@ -600,7 +662,14 @@ function createWindow() {
   win.on('responsive', () => console.warn('window responsive again'));
   // --dev on the command line is passed on to the page as ?dev, the one query flag the game takes from it.
   const dev = process.argv.includes('--dev');
-  void win.loadURL(`${SCHEME}://${HOST}/index.html${dev ? '?dev' : ''}`);
+  const query = new URLSearchParams();
+  if (dev) query.set('dev', '');
+  if (ally) {
+    query.set('autoscan', 'true');
+    query.set('ally-playtest', 'true');
+    if (process.argv.includes('--ally-diagnostics')) require('./allyDiagnostics.cjs').attachDiagnostics(win, electron.screen, ally.profile);
+  }
+  void win.loadURL(`${SCHEME}://${HOST}/index.html${query.size ? `?${query}` : ''}`);
   return win;
 }
 
@@ -614,7 +683,7 @@ function createWindow() {
 // copy gives its mode with the lock request; the one the lock refuses reads the running copy's mode from instance.json
 // (instanceMode.cjs), which the first copy wrote once it had the lock, and the first copy ignores a request of the
 // other mode (the two starting at once).
-const steamMode = isSteamLaunch(process.env);
+const steamMode = !ally && isSteamLaunch(process.env);
 const modeFile = join(app.getPath('userData'), 'instance.json');
 const primary = app.requestSingleInstanceLock({ steam: steamMode });
 const clash = primary ? null : clashMessage(modeFile, steamMode);
@@ -667,7 +736,16 @@ app.whenReady().then(() => {
     names.every((n) => typeof n === 'string') &&
     (extra === undefined || extra === null || typeof extra === 'string');
   ipcMain.handle('scan-game-files', (event, names, extra) =>
-    asked(event, names, extra) ? scanForGameFiles(names, steamLibraries(), extra ?? undefined) : [],
+    asked(event, names, extra)
+      ? ally
+        ? [
+            {
+              where: ally.data,
+              files: readCopy(ally.data, names, extra ?? undefined),
+            },
+          ]
+        : scanForGameFiles(names, steamLibraries(), extra ?? undefined)
+      : [],
   );
   // A Steam launch (preload.cjs u5native.steam), decided here once and answered only to the game's own page: whether
   // there is one, where the game's files are, and whether an account is known. The game's files are read from the folder
@@ -727,15 +805,16 @@ app.whenReady().then(() => {
   });
   ipcMain.on('steam-options', (event) => {
     event.returnValue = String(event.senderFrame?.url ?? '').startsWith('app://')
-      ? { ...readOptions(optionsFile), account: launch?.accountId ?? null }
+      ? { ...optionsHere(optionsFile), account: launch?.accountId ?? null }
       : { ...readOptions(null), account: null };
   });
   let switching = Promise.resolve();
   ipcMain.handle('steam-option', (event, name, on, failed) => {
     if (!String(event.senderFrame?.url ?? '').startsWith('app://')) return null;
+    if (ally) return { on: false, message: allyPolicy.DISABLED };
     const run = () =>
       switchAndKeep(optionsFile, {
-        options: readOptions(optionsFile),
+        options: optionsHere(optionsFile),
         name,
         on,
         system: SYSTEM,
@@ -760,26 +839,26 @@ app.whenReady().then(() => {
   // it up, the player told of it. Only the game's own page may ask.
   const fromGame = (event) => String(event.senderFrame?.url ?? '').startsWith('app://');
   const updatesFile = join(app.getPath('userData'), 'updates.json');
-  ipcMain.handle('update-offer', (event) => (fromGame(event) ? currentOffer() : null));
-  ipcMain.handle('update-apply', (event) => fromGame(event) && applyUpdate({ electron, steam: steamMode }));
-  ipcMain.handle('update-told', (event) => void (fromGame(event) && toldOfUpdate({ file: updatesFile })));
+  ipcMain.handle('update-offer', (event) => (!ally && fromGame(event) ? currentOffer() : null));
+  ipcMain.handle('update-apply', (event) => !ally && fromGame(event) && applyUpdate({ electron, steam: steamMode }));
+  ipcMain.handle('update-told', (event) => void (!ally && fromGame(event) && toldOfUpdate({ file: updatesFile })));
   // The first start of a newer version, for the title to say once, and that release's notes for its What's new.
-  lookForNews({ app, file: updatesFile });
-  ipcMain.handle('update-news', (event) => (fromGame(event) ? currentNews() : null));
-  ipcMain.handle('update-news-seen', (event) => void (fromGame(event) && newsSeen()));
+  if (!ally) lookForNews({ app, file: updatesFile });
+  ipcMain.handle('update-news', (event) => (!ally && fromGame(event) ? currentNews() : null));
+  ipcMain.handle('update-news-seen', (event) => void (!ally && fromGame(event) && newsSeen()));
   ipcMain.handle('update-notes', (event, version) =>
-    fromGame(event) && typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version) ? releaseNotes({ net, version }) : null,
+    !ally && fromGame(event) && typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version) ? releaseNotes({ net, version }) : null,
   );
   // The Steam (beta) menu (web/src/game/steamMenu.ts): what was found, and the launch line to copy. Only the game's own
   // page may ask.
-  ipcMain.handle('steam-status', (event) => (fromGame(event) ? steamStatus(launch, readOptions(optionsFile)) : null));
+  ipcMain.handle('steam-status', (event) => (fromGame(event) ? steamStatus(launch, optionsHere(optionsFile)) : null));
   // Whether Cloud saves made here reach a Mac (macOS Sync, syncState), for the title's warning (boot.ts): read once a
   // launch, and again after a fix.
   let sync = null;
   ipcMain.on('steam-sync', (event) => {
-    if (!fromGame(event)) return void (event.returnValue = null);
+    if (ally || !fromGame(event)) return void (event.returnValue = null);
     try {
-      sync ??= syncState(readOptions(optionsFile), launch);
+      sync ??= syncState(optionsHere(optionsFile), launch);
     } catch (e) {
       console.warn('macOS Sync:', e);
     }
@@ -789,9 +868,10 @@ app.whenReady().then(() => {
   // options, which close Steam too; the state read again after.
   ipcMain.handle('steam-fix-cloud', (event) => {
     if (!fromGame(event)) return null;
+    if (ally) return allyPolicy.DISABLED;
     const run = async () => {
       try {
-        return await fixSync(readOptions(optionsFile), launch);
+        return await fixSync(optionsHere(optionsFile), launch);
       } catch (e) {
         return `That didn't work: ${e instanceof Error ? e.message : String(e)}`;
       } finally {
@@ -802,9 +882,9 @@ app.whenReady().then(() => {
     switching = fixed.catch(() => undefined);
     return fixed;
   });
-  ipcMain.handle('steam-launch-line', (event) => (fromGame(event) ? launchLineHere() : null));
+  ipcMain.handle('steam-launch-line', (event) => (!ally && fromGame(event) ? launchLineHere() : null));
   // Whether the launch line Steam saved is this copy's (steamLineState above), for the Steam (beta) menu.
-  ipcMain.handle('steam-line-state', (event) => (fromGame(event) ? steamLineState(readOptions(optionsFile)) : null));
+  ipcMain.handle('steam-line-state', (event) => (!ally && fromGame(event) ? steamLineState(optionsHere(optionsFile)) : null));
   // The tester report for Copy report (steamReport.cjs): plain text, no save or file contents.
   ipcMain.handle('steam-report', (event, page) => {
     const ok =
@@ -812,17 +892,18 @@ app.whenReady().then(() => {
       ['steam', 'installer', 'unknown'].includes(page.filesFrom) &&
       Array.isArray(page.required) &&
       page.required.every((n) => typeof n === 'string');
-    return fromGame(event) && ok ? steamReport(reportFacts(readOptions(optionsFile), launch, page)) : null;
+    return fromGame(event) && ok ? steamReport(reportFacts(optionsHere(optionsFile), launch, page)) : null;
   });
   const win = createWindow();
-  onOffer((o) => {
-    if (!win.isDestroyed()) win.webContents.send('update-offer-changed', o);
-  });
+  if (!ally)
+    onOffer((o) => {
+      if (!win.isDestroyed()) win.webContents.send('update-offer-changed', o);
+    });
   // Quitting while the Flatpak's update is coming down (updates.cjs updating): the portal would give it up with the
   // game, so the window stays, saying so (preload.cjs), until it is done - a minute at most - and then the game goes.
   let leaving = false;
   const holdForUpdate = (event) => {
-    const pending = updating();
+    const pending = !ally && updating();
     if (leaving || !pending) return;
     event.preventDefault();
     leaving = true;
@@ -838,7 +919,7 @@ app.whenReady().then(() => {
     // Going: the one-copy lock let go now, so that a launch while this copy finishes quitting - or should it never
     // finish - starts a copy of its own, rather than being handed to this one and quitting unseen.
     app.releaseSingleInstanceLock();
-    if (closed) return;
+    if (ally || closed) return;
     closed = true;
     event.preventDefault();
     void Promise.race([closeUpdates(), new Promise((r) => setTimeout(r, 500))]).then(() => app.quit());
@@ -846,6 +927,7 @@ app.whenReady().then(() => {
   // Launched from a non-Steam shortcut, the first time: Steam's library artwork put in place (steamArt.cjs), a moment
   // after the window is up, apart from everything else. It never throws, and what it did is only logged.
   setTimeout(() => {
+    if (ally) return; // The experiment never writes Steam art, tools or configuration.
     installSteamArt({
       env: process.env,
       home: homedir(), // $HOME (the Flatpak's is the player's own home)
@@ -890,7 +972,7 @@ app.whenReady().then(() => {
   }, 3000);
   // Newer releases looked for at once (updates.cjs), the game playing on while one comes down; no page offered under
   // Game Mode. Never in a smoke test.
-  if (!process.env.ULTIMA5_SMOKE) {
+  if (!ally && !process.env.ULTIMA5_SMOKE) {
     void checkForUpdates({
       electron,
       quiet: inGamescope,
@@ -915,6 +997,7 @@ app.whenReady().then(() => {
             return;
           }
           const image = await win.webContents.capturePage();
+          if (ally) allyPolicy.validateOutput(ally, shot);
           writeFileSync(shot, image.toPNG());
           console.log(`smoke: ${ok ? 'running' : 'NOT running'}, screenshot ${shot}`);
           app.exit(ok ? 0 : 1);

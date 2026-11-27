@@ -1,4 +1,5 @@
 node_modules/
+.local/
 # A build's settings, written for electron-builder while it runs (desktop/dist.cjs)
 desktop/.build.json
 dist/

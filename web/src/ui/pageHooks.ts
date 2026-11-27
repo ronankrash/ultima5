@@ -361,6 +361,10 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
     g.play.settingChanged?.();
   };
   apply(g.options);
+  const allyPlaytest = new URLSearchParams(location.search).get('ally-playtest') === 'true';
+  // The isolated desktop host permits audio without a browser gesture. Start its
+  // context here: physical gamepad input need not produce a key or pointer event.
+  if (allyPlaytest) sound.unlock();
   // A press on a gamepad or the touch pad is a controller's: the game is put in controller mode if it was not,
   // since the letter commands would ignore every button (the ultima3 port's).
   const from = (source: 'gamepad' | 'touch'): void => {
@@ -413,6 +417,7 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
     onPress: () => from('touch'),
     onToggle: (shown) => remember(PAD_KEY, shown ? '1' : '0'),
     shown: recall(PAD_KEY) === '1',
+    disabled: allyPlaytest,
     fullScreen: fullScreen(),
   });
   const copy = (text: string): Promise<void> => navigator.clipboard.writeText(text);

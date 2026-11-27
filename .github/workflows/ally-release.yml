@@ -1,0 +1,21 @@
+name: Publish verified Ally source release
+
+on:
+  push:
+    tags: ['v1.2.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish existing verified version tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          test "$RELEASE_TAG" = "v$(tr -d '\r\n' < VERSION)"
+          gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG — Ultima V Ally" --notes-file docs/ally-release.md
