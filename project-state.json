@@ -1,15 +1,15 @@
 {
   "name": "ultima5-engine",
-  "status": "live-v1.2.1-verified-release-pending",
+  "status": "live-v1.2.1-released",
   "branch": "main",
   "upstream": "https://github.com/synthwave-pixel/ultima5",
   "origin": "git@github.com:ronankrash/ultima5.git",
   "upstreamBaseline": "2a099a139f6f807ca050e9b49b4591c6e2ea0e6a",
-  "nextAction": "Integrate verified v1.2.1 source, create immutable tag and verify source release publication. Live Steam game is ready.",
+  "nextAction": "Play through Steam normally. Continue campaign evaluation; future gameplay changes use isolated feature development and separate deployment approval.",
   "deployment": {
     "liveSteamModified": true,
     "release": "v1.2.1",
-    "publication": "pending",
+    "publication": "published",
     "runtimeRoot": "%LOCALAPPDATA%/Ultima5Ally",
     "runtimeSourceCommit": "f8059ebcb44663014bcd9d4fd34dd71781df2008",
     "payloadSha256": "69d30d884b20535b5e558439e4d705a7205101c5a9905ae8f503c887f745ebab",
@@ -17,7 +17,8 @@
     "steamLaunch": "normal launch, tracking, exit0/removal and diagnostic relaunch verified",
     "authorizedVersion": "1.2.0",
     "userAcceptance": "User played the isolated build, accepted it as first release, and explicitly authorized applying to live game.",
-    "releaseUrl": "https://github.com/ronankrash/ultima5/releases/tag/v1.2.1"
+    "releaseUrl": "https://github.com/ronankrash/ultima5/releases/tag/v1.2.1",
+    "releaseCommit": "35b88a72e951f6cf68f4d61a417cded5f2883822"
   },
   "evidence": [
     ".local/final-no-overlay-tests.log",
