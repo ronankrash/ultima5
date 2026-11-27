@@ -1,14 +1,16 @@
 {
   "name": "ultima5-engine",
-  "status": "isolated-ally-display-audio-fixed",
+  "status": "live-deployment-authorized",
   "branch": "feature/ally-playtest",
   "upstream": "https://github.com/synthwave-pixel/ultima5",
   "origin": "git@github.com:ronankrash/ultima5.git",
   "upstreamBaseline": "2a099a139f6f807ca050e9b49b4591c6e2ea0e6a",
-  "nextAction": "Confirm full-screen fit and audible music on the Ally, then start a fresh character and evaluate physical contextual controls. Fixed isolated playtest is open; import deferred.",
+  "nextAction": "Prepare v1.2.0 standalone candidate, preserve closed playtest profile and DOS baseline, route live Steam launch, verify before main integration and release.",
   "deployment": {
     "liveSteamModified": false,
-    "release": null
+    "release": null,
+    "authorizedVersion": "1.2.0",
+    "userAcceptance": "User played the isolated build, accepted it as first release, and explicitly authorized applying to live game."
   },
   "evidence": [
     ".local/final-no-overlay-tests.log",
@@ -28,8 +30,7 @@
     "physicalController": true
   },
   "pendingHumanChecks": [
-    "Confirm actual handheld screen fit and hear music output",
-    "Physical Ally controller comfort and complete gameplay acceptance",
+    "Longer campaign coverage beyond accepted initial handheld playtest",
     "New character creation, conversations, spells, combat, transport and save/reload"
   ],
   "verification": {
@@ -38,7 +39,7 @@
     "webBuild": "passed",
     "nativeStartup": "passed",
     "touchOverlay": "absent in native capture; suppressed after tap in tests",
-    "physicalController": "pending user playtest",
+    "physicalController": "initial handheld playtest accepted by user",
     "display": "native 635x357 logical fullscreen fits 303 percent scaling; full canvas capture verified",
     "audio": "fresh launch without input: running context, decoded title music, nonzero gain, audible=true and unmuted"
   }

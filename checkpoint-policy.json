@@ -3,6 +3,9 @@
   "trackedRoots": [
     ".gitignore",
     "AGENTS.md",
+    "VERSION",
+    ".github/workflows/ally-release.yml",
+    "docs/ally-release.md",
     "checkpoint-policy.json",
     "project-state.json",
     "docs/ally-playtest.md",

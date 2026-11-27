@@ -3,9 +3,13 @@ import json
 import os
 import subprocess
 import tempfile
+import ast
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
+for name in ['scripts/prepare-live.py', 'scripts/steam-launch-options.py']:
+    ast.parse((root / name).read_text(encoding='utf-8'), filename=name)
+subprocess.run(['python', '-B', str(root / 'scripts/steam-launch-options.py'), '--self-test'], check=True)
 json.loads((root / 'project-state.json').read_text())
 for name in ['desktop/main.cjs', 'desktop/allyMode.cjs', 'desktop/allyWindow.cjs', 'desktop/allyDiagnostics.cjs']:
     subprocess.run(['node', '--check', str(root / name)], check=True)

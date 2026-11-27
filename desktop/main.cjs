@@ -602,7 +602,7 @@ function createWindow() {
     // macOS altogether (the green button, Window > Enter Full Screen, F11), so it is left unsaid otherwise.
     fullscreenable: true,
     ...(startsFullScreen(process.argv, process.env, saved) ? { fullscreen: true } : {}),
-    title: `${ally ? 'Ally Playtest - ' : ''}${brand.edition} ${app.getVersion()}`,
+    title: `${ally ? (process.argv.includes('--ally-live') ? 'Ally - ' : 'Ally Playtest - ') : ''}${brand.edition} ${app.getVersion()}`,
     icon: join(__dirname, 'build', 'icons', '256x256.png'), // the window's (packaged: package.json build.files)
     webPreferences: {
       contextIsolation: true,
