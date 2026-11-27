@@ -49,6 +49,7 @@ export async function pageHarness(g: GameCore, waiting: () => boolean = () => tr
   let down: number[] = [];
   const frames: FrameRequestCallback[] = [];
   vi.stubGlobal('window', anything);
+  vi.stubGlobal('location', { search: '' });
   vi.stubGlobal('document', anything);
   vi.stubGlobal('localStorage', anything);
   vi.stubGlobal('ResizeObserver', anything);
