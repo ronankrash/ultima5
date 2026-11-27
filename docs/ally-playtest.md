@@ -24,8 +24,18 @@ Upstream commands are in docs/developer-notes.md and desktop/README.md. The loca
 - 107 focused tests passed across 11 files for controller/input/save/context menus, touch suppression and isolated mode. Run serially with 30-second limits on this workstation; the full upstream suite has not been run.
 - Isolated-mode tests execute the real main entry against mocked native capabilities and invoke mutation/update/news handlers/startup timers. Candidate checks additionally validate Node/PowerShell syntax and profile/environment/path policy.
 - Native Electron launch loaded copied assets and reached title/Manage Saves through on-screen controls. Keyboard injection through automation was inconsistent; do not infer physical-controller acceptance from it. User has not yet begun this engine's adventure.
-- Smoke capture .local/smoke-no-overlay.png verifies native startup with no virtual controls. It is not campaign or gameplay acceptance. Native UI helper snapshots appeared clipped at Windows scaling; explicit CSS viewport-bounded canvas height was added, but full title/handheld acceptance must be assessed with the actual screen/capture.
+- Smoke capture .local/smoke-no-overlay.png verifies native startup with no virtual controls. It is not campaign or gameplay acceptance.
 - Original Steam game: 152-file pre/post hash inventory, zero changed files. Owned assets, saves, profiles, dependencies, builds and evidence are ignored and are not uploaded.
+
+## Display and audio follow-up
+
+Windows reports 1920x1080 at 120Hz with custom scaling about 303%. Electron sees a 634x357 logical display. The upstream minimum of 640x400 forced the fullscreen client to 641x400, clipping its bottom. The earlier canvas CSS change did not address that native minimum. Ally mode now clamps saved window geometry and its minimum to the selected display's available work area; ordinary desktop behavior is unchanged. Native fullscreen now measures 635x357 (fractional DPI rounding), with the full 16:10 canvas centered and no touch overlay. Display settings were not changed.
+
+Chromium does not treat physical gamepad input as user activation for audio. Ally mode now permits local audio autoplay and unlocks its audio context after applying sound settings. Ordinary browser/mobile startup keeps its existing gesture requirement. A fresh native launch with no injected input reached title/attract mode with a running context, decoded consort/U5THEME.XMI, nonzero music gain, and Electron audible=true/unmuted. This verifies playback output; listening on the handheld remains a human check.
+
+Verification: 150 tests across 15 files passed, including display fitting, audio startup, isolation, touch suppression, controller input, menus and saves. TypeScript/Vite production build and desktop bundle passed. Candidate Node/PowerShell syntax and isolation-policy checks passed. Evidence: .local/display-audio-regression.log, display-audio-build.log, display-audio-before.json, display-audio-no-input.json, display-audio-fixed.png and display-audio-title.png. Steam's 152-file hash inventory remains unchanged (.local/display-audio-steam-check.json). Full upstream suite was not run; a separate music suite needs optional upgrade/XMI fixtures absent from the owned copied data.
+
+For local diagnosis only, add -Diagnostics to the launcher. It samples display/canvas/audio status for two minutes into .local/ally-profile/diagnostics.json and captures diagnostics-title.png on first audible title playback. Both stay ignored and contain no save contents. Normal launch does not collect diagnostics.
 
 ## Remaining checks
 

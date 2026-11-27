@@ -7,7 +7,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 json.loads((root / 'project-state.json').read_text())
-for name in ['desktop/main.cjs', 'desktop/allyMode.cjs']:
+for name in ['desktop/main.cjs', 'desktop/allyMode.cjs', 'desktop/allyWindow.cjs', 'desktop/allyDiagnostics.cjs']:
     subprocess.run(['node', '--check', str(root / name)], check=True)
 with tempfile.TemporaryDirectory(prefix='ally-policy-') as scratch:
     code = r'''

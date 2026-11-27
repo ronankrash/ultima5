@@ -113,12 +113,15 @@ describe('Ally checkout isolation', () => {
       on: vi.fn(),
       whenReady: () => ({ then: (fn: () => void) => fn() }),
     };
+    let windowOptions: { minWidth: number; minHeight: number; webPreferences: Record<string, unknown> } | undefined;
     const electron = {
       app,
-      BrowserWindow: function () {
+      BrowserWindow: function (options: { minWidth: number; minHeight: number; webPreferences: Record<string, unknown> }) {
+        windowOptions = options;
         return win;
       },
       dialog: {},
+      screen: { getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 634, height: 345 } }) },
       net: {},
       shell: { openExternal: forbidden },
       protocol: { registerSchemesAsPrivileged: vi.fn(), handle: vi.fn() },
@@ -166,6 +169,13 @@ describe('Ally checkout isolation', () => {
     opened!({ url: 'https://example.com' });
     for (const timer of timers) timer();
     expect(forbidden).not.toHaveBeenCalled();
+    expect(windowOptions!.webPreferences).toMatchObject({
+      autoplayPolicy: 'no-user-gesture-required',
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    });
+    expect(windowOptions).toMatchObject({ minWidth: 634, minHeight: 345 });
     expect(win.loadURL).toHaveBeenCalledWith('app://ultima5/index.html?autoscan=true&ally-playtest=true');
   });
 });

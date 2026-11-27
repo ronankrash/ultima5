@@ -1,11 +1,11 @@
 {
   "name": "ultima5-engine",
-  "status": "isolated-ally-fork-ready",
+  "status": "isolated-ally-display-audio-fixed",
   "branch": "feature/ally-playtest",
   "upstream": "https://github.com/synthwave-pixel/ultima5",
   "origin": "git@github.com:ronankrash/ultima5.git",
   "upstreamBaseline": "2a099a139f6f807ca050e9b49b4591c6e2ea0e6a",
-  "nextAction": "Start fresh character in the fullscreen isolated fork; evaluate physical contextual controls, readability and gameplay. Touch overlay disabled; import deferred.",
+  "nextAction": "Confirm full-screen fit and audible music on the Ally, then start a fresh character and evaluate physical contextual controls. Fixed isolated playtest is open; import deferred.",
   "deployment": {
     "liveSteamModified": false,
     "release": null
@@ -14,7 +14,12 @@
     ".local/final-no-overlay-tests.log",
     ".local/build-no-overlay.log",
     ".local/smoke-no-overlay.png",
-    ".local/steam-after-check.json"
+    ".local/steam-after-check.json",
+    ".local/display-audio-regression.log",
+    ".local/display-audio-build.log",
+    ".local/display-audio-no-input.json",
+    ".local/display-audio-title.png",
+    ".local/display-audio-steam-check.json"
   ],
   "userPreferences": {
     "freshGame": true,
@@ -23,15 +28,18 @@
     "physicalController": true
   },
   "pendingHumanChecks": [
+    "Confirm actual handheld screen fit and hear music output",
     "Physical Ally controller comfort and complete gameplay acceptance",
     "New character creation, conversations, spells, combat, transport and save/reload"
   ],
   "verification": {
-    "focusedTests": 107,
-    "testFiles": 11,
+    "focusedTests": 150,
+    "testFiles": 15,
     "webBuild": "passed",
     "nativeStartup": "passed",
     "touchOverlay": "absent in native capture; suppressed after tap in tests",
-    "physicalController": "pending user playtest"
+    "physicalController": "pending user playtest",
+    "display": "native 635x357 logical fullscreen fits 303 percent scaling; full canvas capture verified",
+    "audio": "fresh launch without input: running context, decoded title music, nonzero gain, audible=true and unmuted"
   }
 }

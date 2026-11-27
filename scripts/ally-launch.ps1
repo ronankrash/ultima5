@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$ProfilePath, [string]$DataPath, [switch]$Fullscreen, [switch]$Dev, [string]$SmokeScreenshot)
+param([string]$ProfilePath, [string]$DataPath, [switch]$Fullscreen, [switch]$Dev, [switch]$Diagnostics, [string]$SmokeScreenshot)
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if (-not $ProfilePath) { $ProfilePath = Join-Path $repoRoot '.local/ally-profile' }
@@ -12,6 +12,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $desktop 'app/index.html') -PathType
 $launchArgs = @($desktop, '--ally-playtest', '--ally-profile', $ProfilePath, '--ally-data', $DataPath, '--no-update-check', '--no-auto-update')
 if ($Fullscreen) { $launchArgs += '--fullscreen' } else { $launchArgs += '--windowed' }
 if ($Dev) { $launchArgs += '--dev' }
+if ($Diagnostics) { $launchArgs += '--ally-diagnostics' }
 $start = New-Object System.Diagnostics.ProcessStartInfo
 $start.FileName = $electron
 $start.WorkingDirectory = $desktop

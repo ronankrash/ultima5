@@ -582,6 +582,12 @@ function saveBounds(win) {
 
 function createWindow() {
   const saved = readState(stateFile());
+  const allyBounds = ally
+    ? require('./allyWindow.cjs').fitAllyWindow(
+        saved,
+        electron.screen.getDisplayMatching({ x: saved.x ?? 0, y: saved.y ?? 0, width: saved.width ?? 1280, height: saved.height ?? 800 }),
+      )
+    : {};
   const win = new BrowserWindow({
     width: saved?.width ?? 1280,
     height: saved?.height ?? 800,
@@ -589,6 +595,7 @@ function createWindow() {
     y: saved?.y,
     minWidth: 640,
     minHeight: 400,
+    ...allyBounds,
     backgroundColor: '#000000',
     autoHideMenuBar: true,
     // Full screen at the start only when wanted. `fullscreen: false` said outright would also take full screen away on
@@ -597,7 +604,14 @@ function createWindow() {
     ...(startsFullScreen(process.argv, process.env, saved) ? { fullscreen: true } : {}),
     title: `${ally ? 'Ally Playtest - ' : ''}${brand.edition} ${app.getVersion()}`,
     icon: join(__dirname, 'build', 'icons', '256x256.png'), // the window's (packaged: package.json build.files)
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, preload: join(__dirname, 'preload.cjs') },
+    webPreferences: {
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      preload: join(__dirname, 'preload.cjs'),
+      // A physical gamepad is not Chromium user activation; the local Ally game may start its own music.
+      ...(ally ? { autoplayPolicy: 'no-user-gesture-required' } : {}),
+    },
   });
   // The page's own <title> (Ultima V Enhanced Edition) must not replace the window's, which carries the version.
   win.on('page-title-updated', (event) => event.preventDefault());
@@ -653,6 +667,7 @@ function createWindow() {
   if (ally) {
     query.set('autoscan', 'true');
     query.set('ally-playtest', 'true');
+    if (process.argv.includes('--ally-diagnostics')) require('./allyDiagnostics.cjs').attachDiagnostics(win, electron.screen, ally.profile);
   }
   void win.loadURL(`${SCHEME}://${HOST}/index.html${query.size ? `?${query}` : ''}`);
   return win;
