@@ -1,0 +1,37 @@
+{
+  "name": "ultima5-engine",
+  "status": "isolated-ally-fork-ready",
+  "branch": "feature/ally-playtest",
+  "upstream": "https://github.com/synthwave-pixel/ultima5",
+  "origin": "git@github.com:ronankrash/ultima5.git",
+  "upstreamBaseline": "2a099a139f6f807ca050e9b49b4591c6e2ea0e6a",
+  "nextAction": "Start fresh character in the fullscreen isolated fork; evaluate physical contextual controls, readability and gameplay. Touch overlay disabled; import deferred.",
+  "deployment": {
+    "liveSteamModified": false,
+    "release": null
+  },
+  "evidence": [
+    ".local/final-no-overlay-tests.log",
+    ".local/build-no-overlay.log",
+    ".local/smoke-no-overlay.png",
+    ".local/steam-after-check.json"
+  ],
+  "userPreferences": {
+    "freshGame": true,
+    "saveImport": "deferred; user has not started",
+    "touchOverlay": false,
+    "physicalController": true
+  },
+  "pendingHumanChecks": [
+    "Physical Ally controller comfort and complete gameplay acceptance",
+    "New character creation, conversations, spells, combat, transport and save/reload"
+  ],
+  "verification": {
+    "focusedTests": 107,
+    "testFiles": 11,
+    "webBuild": "passed",
+    "nativeStartup": "passed",
+    "touchOverlay": "absent in native capture; suppressed after tap in tests",
+    "physicalController": "pending user playtest"
+  }
+}

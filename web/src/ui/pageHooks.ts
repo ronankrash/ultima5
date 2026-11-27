@@ -413,6 +413,7 @@ export function installPageHooks(g: GameCore, screen: Screen, canvas: HTMLCanvas
     onPress: () => from('touch'),
     onToggle: (shown) => remember(PAD_KEY, shown ? '1' : '0'),
     shown: recall(PAD_KEY) === '1',
+    disabled: new URLSearchParams(location.search).get('ally-playtest') === 'true',
     fullScreen: fullScreen(),
   });
   const copy = (text: string): Promise<void> => navigator.clipboard.writeText(text);

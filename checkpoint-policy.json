@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "trackedRoots": [
+    ".gitignore",
+    "AGENTS.md",
+    "checkpoint-policy.json",
+    "project-state.json",
+    "docs/ally-playtest.md",
+    "scripts",
+    "desktop/main.cjs",
+    "desktop/allyMode.cjs",
+    "web/tests/desktopAllyMode.test.ts",
+    "web/index.html",
+    "web/src/ui/pageHooks.ts",
+    "web/src/ui/touch.ts",
+    "web/tests/allyTouch.test.ts"
+  ],
+  "checks": [
+    [
+      "python",
+      "-B",
+      "scripts/verify-ally.py"
+    ]
+  ],
+  "identity": {
+    "name": "Codex Environment Setup",
+    "email": "codex-environment@localhost"
+  },
+  "remote": {
+    "name": "origin",
+    "url": "git@github.com:ronankrash/ultima5.git",
+    "authorized": true,
+    "visibility": "public"
+  }
+}

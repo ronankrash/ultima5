@@ -58,6 +58,8 @@ export interface TouchPadOptions {
   /** Called when the pad is shown or hidden, to remember it. */
   onToggle: (shown: boolean) => void;
   shown: boolean;
+  /** Ally desktop playtests use a physical controller: no overlay or pointer-to-show listeners. */
+  disabled?: boolean;
   /** Full screen, for the switch at the upper right; null where it cannot be had (no switch). */
   fullScreen: FullScreen | null;
 }
@@ -70,6 +72,10 @@ export class TouchPad {
 
   constructor(private readonly options: TouchPadOptions) {
     this.root = document.createElement('div');
+    if (options.disabled) {
+      this.root.style.display = 'none';
+      return;
+    }
     this.root.style.cssText =
       'position:fixed;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;z-index:10;';
     document.body.appendChild(this.root);
@@ -113,6 +119,7 @@ export class TouchPad {
 
   /** Show or hide the pad. */
   show(on: boolean, quiet = false): void {
+    if (this.options.disabled) return;
     this._shown = on;
     this.root.style.display = on ? 'block' : 'none';
     if (!on) this.release();

@@ -59,7 +59,10 @@
         /* 320 by 200 at the DOS game's shape: 16:10 as drawn. The EGA monitor
            stretched it to 4:3; square pixels are the modern choice. */
         width: min(100vw, calc(100vh * 16 / 10));
+        height: min(100vh, calc(100vw * 10 / 16));
         width: min(100dvw, calc(100dvh * 16 / 10));
+        height: min(100dvh, calc(100dvw * 10 / 16));
+        flex: none;
         aspect-ratio: 16 / 10;
         outline: none;
         display: block;
