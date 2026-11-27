@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error The Electron main-process helper is plain CommonJS.
-import { fitAllyWindow } from '../../desktop/allyWindow.cjs';
+import { createRequire } from 'node:module';
+
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+const require = createRequire(import.meta.url);
+const { fitAllyWindow } = require('../../desktop/allyWindow.cjs') as {
+  fitAllyWindow: (saved: Partial<Rect>, display: { workArea: Rect; bounds?: Rect }) => Rect & { minWidth: number; minHeight: number };
+};
 
 describe('Ally window bounds at Windows display scaling', () => {
   it('does not impose a minimum larger than a 1080p display at 303 percent scaling', () => {
