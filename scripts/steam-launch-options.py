@@ -9,6 +9,8 @@ import tempfile
 
 
 APP_PATH = ('UserLocalConfigStore', 'Software', 'Valve', 'Steam', 'apps', '3067520')
+CONTROLLER_PATH = ('UserLocalConfigStore', 'apps', '3067520')
+KEYS = ('LaunchOptions', 'UseSteamControllerConfig')
 
 
 def tokens(text):
@@ -77,30 +79,34 @@ def parse(text):
     return block()[0]
 
 
-def app_block(text):
+def app_block(text, key='LaunchOptions'):
+    if key not in KEYS:
+        raise ValueError('Unsupported configuration key')
     entries = parse(text)
     close = None
-    for part in APP_PATH:
+    for part in CONTROLLER_PATH if key == 'UseSteamControllerConfig' else APP_PATH:
         matches = [entry for entry in entries if entry[0][1].casefold() == part.casefold()]
         if len(matches) != 1 or matches[0][2] is None:
             raise ValueError('Required unique Ultima V configuration block is missing')
         _, entries, close = matches[0]
-    matches = [entry for entry in entries if entry[0][1].casefold() == 'launchoptions']
+    matches = [entry for entry in entries if entry[0][1].casefold() == key.casefold()]
     if len(matches) > 1 or (matches and matches[0][2] is not None):
-        raise ValueError('Ambiguous Ultima V LaunchOptions')
+        raise ValueError('Ambiguous Ultima V configuration key')
     return matches[0][1] if matches else None, close
 
 
-def launch_line(text):
-    value, _ = app_block(text)
+def launch_line(text, key='LaunchOptions'):
+    value, _ = app_block(text, key)
     return value[1] if value else None
 
 
-def patched(text, line):
+def patched(text, line, key='LaunchOptions'):
     if any(character in line for character in '\r\n\0'):
         raise ValueError('Launch line must be a single line without NUL')
     quoted = '"' + line.replace('\\', '\\\\').replace('"', '\\"') + '"'
-    value, close = app_block(text)
+    if key == 'UseSteamControllerConfig' and line not in ('0', '1', '2'):
+        raise ValueError('Steam controller configuration must be 0, 1 or 2')
+    value, close = app_block(text, key)
     if value:
         output = text[:value[2]] + quoted + text[value[3]:]
     else:
@@ -108,10 +114,10 @@ def patched(text, line):
         line_start = text.rfind('\n', 0, close[2]) + 1
         prefix = text[line_start:close[2]]
         if prefix.strip() == '':
-            output = text[:line_start] + prefix + '\t"LaunchOptions"\t\t' + quoted + newline + text[line_start:]
+            output = text[:line_start] + prefix + '\t"' + key + '"\t\t' + quoted + newline + text[line_start:]
         else:
-            output = text[:close[2]] + newline + '\t"LaunchOptions"\t\t' + quoted + newline + text[close[2]:]
-    if launch_line(output) != line:
+            output = text[:close[2]] + newline + '\t"' + key + '"\t\t' + quoted + newline + text[close[2]:]
+    if launch_line(output, key) != line:
         raise ValueError('Candidate launch line verification failed')
     return output
 
@@ -133,7 +139,7 @@ def require_steam_closed():
             raise ValueError('Steam.exe is running; close Steam before editing its configuration')
 
 
-def edit(config, backup, line):
+def edit(config, backup, line, key='LaunchOptions'):
     require_steam_closed()
     if not config.is_absolute() or not backup.is_absolute():
         raise ValueError('Config and backup paths must be absolute')
@@ -143,7 +149,7 @@ def edit(config, backup, line):
         raise ValueError('Backup must differ from config')
     original = config.read_bytes()
     text, encoding, bom = decode(original)
-    candidate = bom + patched(text, line).encode(encoding)
+    candidate = bom + patched(text, line, key).encode(encoding)
     # The backup is exclusive-created, never overwritten, and precedes any live edit.
     with backup.open('xb') as handle:
         handle.write(original)
@@ -163,7 +169,7 @@ def edit(config, backup, line):
         os.replace(temporary, config)
         temporary = None
         actual = config.read_bytes()
-        if actual != candidate or launch_line(decode(actual)[0]) != line:
+        if actual != candidate or launch_line(decode(actual)[0], key) != line:
             raise ValueError('Post-write verification failed; original bytes remain in the backup')
     finally:
         if temporary is not None:
@@ -183,6 +189,17 @@ def self_test():
     assert launch_line(changed) == 'second "quoted" \\ value'
     assert '"sibling { value }"' in changed and '"LaunchOptions" "keep"' in changed
     assert launch_line(patched(changed, '')) == ''
+    controller = changed[:-1] + ('"apps" { "3067520" { "UseSteamControllerConfig" "2" } '
+                                '"111" { "UseSteamControllerConfig" "2" } } }')
+    controller_changed = patched(controller, '0', 'UseSteamControllerConfig')
+    assert controller_changed == controller.replace('"3067520" { "UseSteamControllerConfig" "2"',
+                                                    '"3067520" { "UseSteamControllerConfig" "0"')
+    assert launch_line(controller_changed) == launch_line(changed)
+    assert launch_line(controller_changed, 'UseSteamControllerConfig') == '0'
+    inserted = patched(controller.replace('"UseSteamControllerConfig" "2"', '', 1),
+                       '0', 'UseSteamControllerConfig')
+    assert launch_line(inserted, 'UseSteamControllerConfig') == '0'
+    assert launch_line(inserted) == launch_line(changed)
     for encoding, bom in [('utf-8', b''), ('utf-8', b'\xef\xbb\xbf'), ('utf-16-le', b'\xff\xfe'), ('utf-16-be', b'\xfe\xff')]:
         raw = bom + sample.encode(encoding)
         decoded, detected, marker = decode(raw)
@@ -201,6 +218,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path)
     parser.add_argument('--line')
+    parser.add_argument('--key', choices=KEYS, default='LaunchOptions')
     parser.add_argument('--backup', type=Path)
     parser.add_argument('--read', action='store_true')
     parser.add_argument('--self-test', action='store_true')
@@ -213,12 +231,12 @@ def main():
     if args.read:
         if args.line is not None or args.backup is not None:
             parser.error('--read cannot be combined with --line or --backup')
-        print(launch_line(decode(args.config.read_bytes())[0]) or '')
+        print(launch_line(decode(args.config.read_bytes())[0], args.key) or '')
         return
     if args.line is None or args.backup is None:
         parser.error('Editing requires --line and --backup')
-    edit(args.config, args.backup, args.line)
-    print('Updated and verified Ultima V LaunchOptions; original bytes backed up.')
+    edit(args.config, args.backup, args.line, args.key)
+    print('Updated and verified Ultima V ' + args.key + '; original bytes backed up.')
 
 
 if __name__ == '__main__':

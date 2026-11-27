@@ -1,6 +1,14 @@
 # Ultima V Ally engine fork
 
-The user authorized forking synthwave-pixel/ultima5 and isolated experimentation. Public fork: https://github.com/ronankrash/ultima5. Local repository is independent of the preserved private companion project codex-ultima5. Upstream baseline: 2a099a139f6f807ca050e9b49b4591c6e2ea0e6a. Work stays on feature/ally-playtest; upstream main/history/credits retained. No live Steam deployment or game release.
+Public fork: https://github.com/ronankrash/ultima5, independent of the preserved companion project codex-ultima5. Upstream baseline: 2a099a139f6f807ca050e9b49b4591c6e2ea0e6a. The user accepted the isolated Ally experience and authorized its first live release. Upstream history/credits remain intact. Further development uses feature branches and separate deployment approval.
+
+## Live v1.2.0
+
+The standalone runtime is installed at %LOCALAPPDATA%/Ultima5Ally. Steam app3067520 launches its runtime/electron.exe with desktop, --ally-playtest --ally-live --fullscreen --no-update-check --no-auto-update and %command%. The historical --ally-playtest flag retains the tested profile/data/cloud isolation policy; --ally-live only changes the window label. It does not depend on this checkout. The closed playtest profile was backed up and copied into the installed .local/ally-profile, preserving progress/settings separately from DOS saves. Updates/cloud remain disabled.
+
+Per-game Steam Input changed from force-on2 (keyboard layout) to disabled0 so physical input reaches the engine. Normal Steam launch, process tracking and exit0/removal passed; a diagnostic Steam relaunch verified fullscreen635x357 at current scaling and automatic decoded title music with audible=true/unmuted. Native title capture shows full canvas and no touch overlay. User's initial handheld playtest was accepted before deployment; extended campaign testing continues.
+
+Runtime source146cc23a77b0d420afabb8d873c5ea09e5f57e99, immutable payload982files SHA256 d929e369352468d35c05144271eebc5061efcbd7790481f624c590b19dbdb0f8. Candidate and installed hashes match independently. Local backups/evidence: .local/deployment-v1.2.0 (deployment.json, installed-diagnostics.json, installed-title.png, closed profile, original152-file DOS game, pre-edit Steam configuration). Original DOS files/saves are unchanged. Rollback clears this game's Launch Options and restores its previous Enable Steam Input override; see docs/ally-release.md. Never restore an entire old Steam configuration over unrelated newer settings without checking differences.
 
 ## User preferences
 

@@ -1,14 +1,20 @@
 {
   "name": "ultima5-engine",
-  "status": "live-deployment-authorized",
-  "branch": "feature/ally-playtest",
+  "status": "live-v1.2.0-verified-release-pending",
+  "branch": "main",
   "upstream": "https://github.com/synthwave-pixel/ultima5",
   "origin": "git@github.com:ronankrash/ultima5.git",
   "upstreamBaseline": "2a099a139f6f807ca050e9b49b4591c6e2ea0e6a",
-  "nextAction": "Prepare v1.2.0 standalone candidate, preserve closed playtest profile and DOS baseline, route live Steam launch, verify before main integration and release.",
+  "nextAction": "Integrate verified feature into main, create immutable v1.2.0 tag, synchronize and verify published source-only GitHub Release. Live Steam game is ready.",
   "deployment": {
-    "liveSteamModified": false,
-    "release": null,
+    "liveSteamModified": true,
+    "release": "v1.2.0",
+    "publication": "pending",
+    "runtimeRoot": "%LOCALAPPDATA%/Ultima5Ally",
+    "runtimeSourceCommit": "146cc23a77b0d420afabb8d873c5ea09e5f57e99",
+    "payloadSha256": "d929e369352468d35c05144271eebc5061efcbd7790481f624c590b19dbdb0f8",
+    "rollback": ".local/deployment-v1.2.0; clear Launch Options and restore Steam Input override2",
+    "steamLaunch": "normal launch, tracking, exit0/removal and diagnostic relaunch verified",
     "authorizedVersion": "1.2.0",
     "userAcceptance": "User played the isolated build, accepted it as first release, and explicitly authorized applying to live game."
   },
@@ -21,7 +27,10 @@
     ".local/display-audio-build.log",
     ".local/display-audio-no-input.json",
     ".local/display-audio-title.png",
-    ".local/display-audio-steam-check.json"
+    ".local/display-audio-steam-check.json",
+    ".local/deployment-v1.2.0/deployment.json",
+    ".local/deployment-v1.2.0/installed-diagnostics.json",
+    ".local/deployment-v1.2.0/installed-title.png"
   ],
   "userPreferences": {
     "freshGame": true,
